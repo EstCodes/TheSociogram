@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Sociogram</title>
     <style>
-        /* Un poco de CSS básico para separar visualmente las secciones */
         .form-section { 
             margin-bottom: 30px; 
             padding: 20px; 
@@ -21,8 +20,6 @@
 
     <div class="form-section">
         <h2>1. Registrar Nueva Entidad (Nodo)</h2>
-        <p>Captura los datos de la persona o entidad.</p>
-        
         <form action="/add_node" method="POST">
             <label for="nombre">Nombre: </label>
             <input type="text" id="nombre" name="nombre" required>
@@ -42,14 +39,12 @@
 
     <div class="form-section">
         <h2>2. Registrar Conexión (Arista)</h2>
-        <p>Define la relación entre dos entidades existentes.</p>
-        
         <form action="/add_edge" method="POST">
             <label for="source_id">Origen (Quién interactúa):</label>
             <select id="source_id" name="source_id" required>
                 <option value="" disabled selected>Selecciona una entidad</option>
                 {% for user in users %}
-                    <option value="{{ user.user_id }}">{{ user.nombre }}</option>
+                    <option value="{{ user.id }}">{{ user.nombre }}</option>
                 {% endfor %}
             </select>
             <br><br>
@@ -58,7 +53,7 @@
             <select id="target_id" name="target_id" required>
                 <option value="" disabled selected>Selecciona una entidad</option>
                 {% for user in users %}
-                    <option value="{{ user.user_id }}">{{ user.nombre }}</option>
+                    <option value="{{ user.id }}">{{ user.nombre }}</option>
                 {% endfor %}
             </select>
             <br><br>
@@ -70,5 +65,15 @@
             <button type="submit">Registrar Conexión</button>
         </form>
     </div>
+
+        <div class="form-section">
+        <h2>3. Generar Grafo</h2>
+        <form action="/generate_graph" method="POST">
+            <button type="submit">Generar Sociograma</button>
+        </form>
+    </div>
+</body>
+</html>
+
 </body>
 </html>

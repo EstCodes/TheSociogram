@@ -4,6 +4,11 @@ from flask import Flask, render_template, request, redirect
 from dotenv import load_dotenv
 from supabase import create_client, Client
 
+import pandas
+# This is to diagram
+import networkx as nx
+from pyvis.network import Network
+
 # Cargar variables del archivo .env -> Ahi se ubican las KEYS para API's
 load_dotenv()
 
@@ -18,7 +23,11 @@ supabase: Client = create_client(url, key)
 
 @app.route('/')
 def index():
-    return render_template('index.html')
+    # Aqui le pedimos a supabase que nos entregue todos los usuarios (Nodos) con su nombre y ID
+    response = supabase.table('Nodes').select('id', 'nombre').execute()
+    data = response.data
+
+    return render_template('index.html', users=response.data)
 
 @app.route('/add_node', methods=["POST"])
 # Agregamos nodo (estudiante)
@@ -39,9 +48,77 @@ def add_node():
 @app.route('/add_edge', methods=["POST"])
 # Agregamos Edge (Aristas)
 def add_edge():
-    source_capturado = request.form.get('')
-    target_capturado = ...
-    weight_capturado = ...
+
+    print("DATOS RECIBIDOS DEL HTML:", request.form)
+
+    source_capturado_raw = request.form.get('source_id')
+    target_capturado_raw = request.form.get('target_id')
+    weight_capturado_raw = request.form.get('weight')
+
+    # El escudo se queda igual
+    if not source_capturado_raw or not target_capturado_raw or not weight_capturado_raw:
+        return "Error: Faltan datos.", 400
+
+    # LA CORRECCIÓN: Dejamos los IDs como texto, solo convertimos el peso
+    source_capturado = source_capturado_raw
+    target_capturado = target_capturado_raw
+    weight_capturado = int(weight_capturado_raw) # El peso sí sigue siendo un número
+
+    # Inserción en Supabase (esto se queda igual)
+    supabase.table('Edges').insert({
+        "source_id": source_capturado,
+        "target_id": target_capturado,
+        "weight": weight_capturado
+    }).execute()
+
+    return redirect('/')
+
+# Incluimos la ruta hacia el generador del sociorama
+@app.route('/generate_graph', methods=["POST"])
+def generate_graph():
+    # Cogemos los nodos y edges en la DB
+    nodes_response = supabase.table('Nodes').select('id', 'nombre').execute()
+    edges_response = supabase.table('Edges').select('source_id', 'target_id', 'weight').execute()
+
+    # Convertimos los datos en un dataframe, inicilamente son diccionarios
+    nodes_df = pandas.DataFrame(nodes_response.data)
+    edges_df = pandas.DataFrame(edges_response.data)
+
+    # Creamos el grafico, en blanco
+    grafo = nx.Graph()
+
+    # Esto es un bucle para escanear por todo el database, o sea row por row
+    for index, row in nodes_df.iterrows():
+        # Entonces ahi donde dice id, nombre se remplaza por el de la row que se scaneo
+        grafo.add_node(str(row["id"]), label=row["nombre"], title=row["nombre"])
+
+    # Se incluyen los edge, tambien itera por toda la database row por row
+    for index, row in edges_df.iterrows():
+        grafo.add_edge(
+            # Este es quien se comunica
+            str(row["source_id"]),
+            # Este es a dodne se dirige
+            str(row["target_id"]),
+            # Este es la fuerza de la conexion
+            weight=int(row["weight"]),
+            value=int(row["weight"]),
+            title=f"Peso: {row['weight']}"
+        )
+
+    net = Network(
+        height="750px",
+        width="100%",
+        bgcolor="#111111",
+        font_color="white",
+        cdn_resources="in_line"
+    )
+
+    net.barnes_hut()
+    net.from_nx(grafo)
+
+    net.write_html("templates/graph.html", notebook=False)
+
+    return render_template("graph.html")
 
 if __name__ == '__main__':
     app.run(debug=True)
