@@ -64,6 +64,14 @@ def add_edge():
     target_capturado = target_capturado_raw
     weight_capturado = int(weight_capturado_raw) # El peso sí sigue siendo un número
 
+    try:
+        weight_capturado
+    except ValueError:
+        return "Error: El peso debe ser un numero", 400
+    
+    if weight_capturado < 0 or weight_capturado > 10:
+        return "Error: El peso debe ser de 0 a 10", 400
+
     # Inserción en Supabase (esto se queda igual)
     supabase.table('Edges').insert({
         "source_id": source_capturado,
@@ -72,6 +80,18 @@ def add_edge():
     }).execute()
 
     return redirect('/')
+
+def weight_to_color(weight):
+        # Para identificar que peso es que color y consecutivamente usar esos valors para determinar el calculo del color tipo rgb
+        weight = max(1, min(weight, 10))
+        ratio = (weight-1)/9
+
+        # Hacer el calculo de rojo, verde para determinar la combinacion rgb
+        red = int(255 * (1-ratio))
+        green = int(255 * ratio)
+        blue = 0
+
+        return f"rgb({red}, {green}, {blue})"
 
 # Incluimos la ruta hacia el generador del sociorama
 @app.route('/generate_graph', methods=["POST"])
@@ -85,7 +105,7 @@ def generate_graph():
     edges_df = pandas.DataFrame(edges_response.data)
 
     # Creamos el grafico, en blanco
-    grafo = nx.Graph()
+    grafo = nx.DiGraph()
 
     # Esto es un bucle para escanear por todo el database, o sea row por row
     for index, row in nodes_df.iterrows():
@@ -94,6 +114,8 @@ def generate_graph():
 
     # Se incluyen los edge, tambien itera por toda la database row por row
     for index, row in edges_df.iterrows():
+        weight = int(row["weight"])
+        color= weight_to_color(weight)
         grafo.add_edge(
             # Este es quien se comunica
             str(row["source_id"]),
@@ -102,15 +124,23 @@ def generate_graph():
             # Este es la fuerza de la conexion
             weight=int(row["weight"]),
             value=int(row["weight"]),
-            title=f"Peso: {row['weight']}"
+            # Si queremos hacer una relacion, debemos identificar de donde a donde se muestra el peso
+            title=f"{row['source_id']} → {row['target_id']} | Peso: {row['weight']}",
+            label=str(row["weight"]),
+            arrows="to",
+            color=color
         )
+
 
     net = Network(
         height="750px",
         width="100%",
         bgcolor="#111111",
         font_color="white",
-        cdn_resources="in_line"
+        cdn_resources="in_line",
+        # Incluimos direccion
+        directed=True,
+
     )
 
     net.barnes_hut()
@@ -119,6 +149,8 @@ def generate_graph():
     net.write_html("templates/graph.html", notebook=False)
 
     return render_template("graph.html")
+
+    
 
 if __name__ == '__main__':
     app.run(debug=True)

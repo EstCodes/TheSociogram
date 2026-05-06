@@ -22,15 +22,15 @@
         <h2>1. Registrar Nueva Entidad (Nodo)</h2>
         <form action="/add_node" method="POST">
             <label for="nombre">Nombre: </label>
-            <input type="text" id="nombre" name="nombre" required>
+            <input aria-required="true" type="text" id="nombre" name="nombre" required>
             <br><br>
             
             <label for="edad">Edad:</label>
-            <input type="number" id="edad" name="edad" required>
+            <input aria-required="true" type="number" id="edad" name="edad" required>
             <br><br>
             
             <label for="genero">Género:</label>
-            <input type="text" id="genero" name="genero" required>
+            <input aria-required="true" type="text" id="genero" name="genero" required>
             <br><br>
             
             <button type="submit">Registrar Entidad</button>
@@ -59,7 +59,7 @@
             <br><br>
 
             <label for="weight">Peso (Intensidad de la relación):</label>
-            <input type="number" id="weight" name="weight" required placeholder="Ej: 1, 2, -1">
+            <input min="0" max="10" aria-required="true" type="number" id="weight" name="weight" required placeholder="0 - 10">
             <br><br>
 
             <button type="submit">Registrar Conexión</button>
